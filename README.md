@@ -1,70 +1,63 @@
-# Getting Started with Create React App
+# MessengerExpress
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A personal messaging project built with React, Express, Socket.IO and MongoDB. Users can send message requests, see who's online and get live updates when someone starts typing.
 
-## Available Scripts
+## What happens when you close a tab?
 
-In the project directory, you can run:
+A user may have two tabs open. Closing one tab ends a connection, but the person is still online in the other tab.
 
-### `npm start`
+The [server](backend/app.js) tracks a set of socket IDs for each user. When a tab disconnects, it removes that socket ID. Only after the last connection closes does it schedule an offline notification. The delay gives the browser time to reconnect during a page refresh.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## How a message moves through the app
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+1. The [chat box](src/Layout/ChatBox.jsx) sends the message to the Express API.
+2. The [conversation controller](backend/controllers/convo-controller.js) saves the message in MongoDB and updates the conversation.
+3. Socket.IO sends an event to the recipient's connected tabs. The [React event handlers](src/hooks/useSocketEvents.js) update the conversation list or incoming requests.
 
-### `npm test`
+## Run locally
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+You'll need Node.js, npm and a running MongoDB instance. Start both terminals in the repository root.
 
-### `npm run build`
+**1. Configure the two apps**
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Create `backend/.env` with a local development database and a private, randomly generated signing secret.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```dotenv
+MONGO_URI=mongodb://127.0.0.1:27017/messengerexpress_dev
+JWT_SECRET=replace_with_a_random_secret
+FRONT_END=http://localhost:3000
+PORT=5000
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Create a second `.env` in the repository root for React.
 
-### `npm run eject`
+```dotenv
+REACT_APP_API_BASE=http://localhost:5000
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Keep secrets in the backend only. React settings are visible in the browser.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+**2. Start the API in the first terminal**
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```sh
+cd backend
+npm install
+npm start
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+**3. Start React in the second terminal**
 
-## Learn More
+```sh
+npm install
+npm start
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Open [localhost:3000](http://localhost:3000). Restart the relevant server after changing its environment file.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Try it with two people
 
-### Code Splitting
+Use separate browser profiles and create two test accounts. Send a request from one account and accept it from the other. Start typing in one window and watch the other for the typing indicator. Then open a second tab for the same account and close just one tab to check how the online status behaves.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Backend checks
 
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Run `npm test` from `backend/` to start Jest. The [existing tests](backend/tests/user-controller-tests) focus on user accounts, including login and registration. They use an in-memory MongoDB instance, which may download a MongoDB binary on the first run. The two-browser exercise above checks the live events manually.
